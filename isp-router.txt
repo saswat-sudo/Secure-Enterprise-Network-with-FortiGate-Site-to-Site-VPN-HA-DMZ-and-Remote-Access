@@ -1,0 +1,55 @@
+! ============================================================
+! ISP router (vIOS4) - Cisco IOS configuration (final lab)
+! ============================================================
+enable
+configure terminal
+hostname ISP
+no ip domain-lookup
+
+! Outside_PC
+interface GigabitEthernet0/0
+ description To Outside_PC
+ ip address 194.168.10.1 255.255.255.0
+ ip nat inside
+ no shutdown
+
+! HQ_FG port3
+interface GigabitEthernet0/1
+ description To HQ_FG port3
+ ip address 200.1.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+
+! Branch side (via WAN_SW)
+interface GigabitEthernet0/2
+ description To WAN_SW (BR_FG cluster)
+ ip address 200.2.2.1 255.255.255.0
+ ip nat inside
+ no shutdown
+
+! Internet and remote users (Cloud1, address by DHCP)
+interface GigabitEthernet0/3
+ description To Cloud1
+ ip address dhcp
+ ip nat outside
+ no shutdown
+
+! NAT overload for internet access
+access-list 1 permit 194.168.10.0 0.0.0.255
+access-list 1 permit 200.1.1.0 0.0.0.255
+access-list 1 permit 200.2.2.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/3 overload
+
+! Forward IKE from outside the lab to HQ_FG (remote access VPN)
+! Replace 192.168.216.140 with the address Gi0/3 received by DHCP
+ip nat inside source static udp 200.1.1.110 500 192.168.216.140 500
+ip nat inside source static udp 200.1.1.110 4500 192.168.216.140 4500
+
+end
+write memory
+
+! Verify with:
+!   show ip interface brief
+!   show ip route
+!   show ip nat translations
+!   ping 8.8.8.8

@@ -1,0 +1,32 @@
+! ============================================================
+! DMZ_SERVER (vIOS) - Cisco IOS configuration (final lab)
+! Acts as the web server in the DMZ behind HQ_FG port4.
+! Replace values in <angle brackets>. Do not commit real passwords.
+! ============================================================
+enable
+configure terminal
+hostname DMZ-SERVER
+no ip domain-lookup
+
+! Link to HQ_FG port4
+interface GigabitEthernet0/0
+ description To HQ_FG port4 (DMZ)
+ ip address 192.169.1.1 255.255.255.0
+ no shutdown
+
+! Default gateway is HQ_FG port4
+ip route 0.0.0.0 0.0.0.0 192.169.1.110
+
+! Built-in web server (published through HQ_FG, WAN_TO_DMZ policy allows HTTP)
+username admin privilege 15 secret <web-password>
+ip http server
+ip http authentication local
+
+end
+write memory
+
+! Verify with:
+!   show ip interface brief
+!   show ip route
+!   show ip http server status
+!   ping 192.169.1.110
